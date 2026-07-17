@@ -13,6 +13,14 @@ let ytPlayer = null;
 let ytReady = false;
 let audioEl = new Audio();
 let progressTimer = null;
+let audioUnlocked = false;
+let lastState = null;
+
+document.getElementById('unlockBanner').onclick = () => {
+  audioUnlocked = true;
+  document.getElementById('unlockBanner').style.display = 'none';
+  if (lastState) applyState(lastState, true);
+};
 
 // ---------- clock sync ----------
 function syncClock() {
@@ -32,7 +40,7 @@ function onYouTubeIframeAPIReady() {
     height: '1', width: '1',
     playerVars: { rel: 0 },
     events: {
-      onReady: () => { ytReady = true; },
+      onReady: () => { ytReady = true; if (roomId) socket.emit('resync-request', { roomId }); },
       onStateChange: onYTStateChange
     }
   });
@@ -251,6 +259,7 @@ function addToQueue({ type, videoId, audioUrl, title, thumbnail }) {
 // ---------- playback controls ----------
 document.getElementById('playPauseBtn').onclick = () => {
   if (!currentItem.type) return;
+  if (!audioUnlocked) { audioUnlocked = true; document.getElementById('unlockBanner').style.display = 'none'; }
   const playing = document.getElementById('playPauseBtn').textContent.includes('▶');
   if (playing) media.play(); else media.pause();
   socket.emit('play-pause', { roomId, isPlaying: playing, position: media.getCurrentTime() });
@@ -300,7 +309,8 @@ socket.on('user-list', (users) => {
   ).join('');
 });
 
-function applyState(state) {
+function applyState(state, forceApply) {
+  lastState = state;
   currentQueue = state.queue || [];
   renderQueue();
 
@@ -315,6 +325,7 @@ function applyState(state) {
   const fallback = document.getElementById('discLabelFallback');
   const tonearm = document.getElementById('roomTonearm');
   const vis = document.getElementById('visualizer');
+  const banner = document.getElementById('unlockBanner');
 
   if (!item.type) {
     document.getElementById('npEyebrow').textContent = 'NOTHING PLAYING';
@@ -326,6 +337,7 @@ function applyState(state) {
     art.style.display = 'none';
     fallback.style.display = 'flex';
     document.getElementById('playPauseBtn').textContent = '▶';
+    banner.style.display = 'none';
     return;
   }
 
@@ -341,7 +353,13 @@ function applyState(state) {
   vis.classList.toggle('active', state.isPlaying);
   document.getElementById('playPauseBtn').textContent = state.isPlaying ? '⏸' : '▶';
 
-  if (changedTrack) media.load(item, state.position, state.isPlaying);
+  if (!audioUnlocked && state.isPlaying) {
+    banner.style.display = 'block';
+    return; // don't touch the player until the person taps the banner
+  }
+  banner.style.display = 'none';
+
+  if (changedTrack || forceApply) media.load(item, state.position, state.isPlaying);
   else media.syncTo(item, state.position, state.isPlaying);
 }
 

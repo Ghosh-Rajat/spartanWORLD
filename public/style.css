@@ -178,6 +178,13 @@ html, body {
 .progress-track { flex: 1; height: 5px; background: var(--panel-hi); border-radius: 3px; cursor: pointer; position: relative; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--rose)); border-radius: 3px; width: 0%; }
 
+.unlock-banner {
+  background: linear-gradient(90deg, var(--amber), var(--rose)); color: #1a1206; border: none;
+  padding: 10px 18px; border-radius: 24px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  margin-bottom: 14px; animation: pulse-banner 1.6s ease-in-out infinite;
+}
+@keyframes pulse-banner { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
 .controls-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .control-btn {
   background: var(--panel); border: 1px solid var(--border); color: var(--cream);
