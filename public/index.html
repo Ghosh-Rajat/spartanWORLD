@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SyncJam — tune in together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ambient background -->
+<div class="grain"></div>
+<div class="glow glow-amber"></div>
+<div class="glow glow-rose"></div>
+
+<!-- ===================== LANDING ===================== -->
+<main id="landing" class="screen">
+  <div class="hero">
+    <div class="disc-wrap">
+      <div class="disc" id="heroDisc">
+        <div class="disc-label">
+          <span class="disc-label-text">SYNC<br>JAM</span>
+        </div>
+      </div>
+      <div class="tonearm"></div>
+    </div>
+    <h1 class="wordmark">SyncJam</h1>
+    <p class="tagline">A private room where the record spins the same for everyone.</p>
+  </div>
+
+  <div class="deck-row">
+    <section class="deck-card">
+      <div class="deck-card-label">// HOST</div>
+      <h2>Start a room</h2>
+      <p class="deck-sub">You set the password. Only people with it get in.</p>
+      <label class="field">
+        <span>Your name</span>
+        <input id="hostName" type="text" maxlength="24" placeholder="e.g. Riya">
+      </label>
+      <label class="field">
+        <span>Set a room password</span>
+        <input id="hostPassword" type="password" maxlength="40" placeholder="something only your crew knows">
+      </label>
+      <button class="btn btn-amber" id="createRoomBtn">Create room</button>
+      <p class="err" id="createErr"></p>
+    </section>
+
+    <section class="deck-card">
+      <div class="deck-card-label">// JOIN</div>
+      <h2>Join a room</h2>
+      <p class="deck-sub">Ask the host for the room code and password.</p>
+      <label class="field">
+        <span>Your name</span>
+        <input id="joinName" type="text" maxlength="24" placeholder="e.g. Kabir">
+      </label>
+      <label class="field">
+        <span>Room code</span>
+        <input id="joinCode" type="text" maxlength="8" placeholder="e.g. 8f3a2c" style="text-transform:lowercase">
+      </label>
+      <label class="field">
+        <span>Room password</span>
+        <input id="joinPassword" type="password" maxlength="40" placeholder="password">
+      </label>
+      <button class="btn btn-outline" id="joinRoomBtn">Join room</button>
+      <p class="err" id="joinErr"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ===================== ROOM ===================== -->
+<div id="room" class="screen" style="display:none;">
+
+  <header class="room-header">
+    <div class="lcd">
+      <span class="lcd-label">ROOM</span>
+      <span class="lcd-code" id="roomCodeText">------</span>
+    </div>
+    <button class="chip-btn" id="copyInviteBtn">Copy invite</button>
+    <div class="spacer"></div>
+    <div class="users" id="userList"></div>
+    <button class="chip-btn chip-danger" id="leaveBtn">Leave</button>
+  </header>
+
+  <div class="room-body">
+
+    <!-- NOW PLAYING -->
+    <section class="now-playing">
+      <div class="disc-wrap disc-wrap-small">
+        <div class="disc" id="roomDisc">
+          <img id="discArt" class="disc-art" src="" style="display:none;">
+          <div class="disc-label" id="discLabelFallback">
+            <span class="disc-label-text">♪</span>
+          </div>
+        </div>
+        <div class="tonearm" id="roomTonearm"></div>
+      </div>
+
+      <div class="np-info">
+        <div class="np-eyebrow" id="npEyebrow">NOTHING PLAYING</div>
+        <div class="np-title" id="npTitle">Search or upload a song to start the jam</div>
+        <div class="np-sub" id="npSub"></div>
+
+        <div class="visualizer" id="visualizer">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="progress-row">
+          <span class="time" id="timeElapsed">0:00</span>
+          <div class="progress-track" id="progressTrack"><div class="progress-fill" id="progressFill"></div></div>
+          <span class="time" id="timeTotal">--:--</span>
+        </div>
+
+        <div class="controls-row">
+          <button class="control-btn control-btn-lg" id="playPauseBtn">▶</button>
+          <button class="control-btn" id="skipBtn">⏭ Vote skip <span id="skipCount">(0/0)</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- YouTube host (hidden, audio only via API) -->
+    <div id="ytHost" style="position:absolute; width:1px; height:1px; overflow:hidden; opacity:0;"></div>
+
+    <!-- TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="search">Find a song</button>
+      <button class="tab-btn" data-tab="queue">Queue <span id="queueCountBadge"></span></button>
+      <button class="tab-btn" data-tab="chat">Chat</button>
+    </nav>
+
+    <!-- SEARCH TAB -->
+    <section class="tab-panel active" id="tab-search">
+      <div class="search-row">
+        <input id="ytSearchInput" type="text" placeholder="Search a song or artist on YouTube…">
+        <button class="btn btn-amber btn-sm" id="ytSearchBtn">Search</button>
+      </div>
+      <div class="results" id="ytResults"></div>
+
+      <div class="divider"><span>or paste a Spotify link for reference</span></div>
+      <div class="search-row">
+        <input id="spotifyInput" type="text" placeholder="https://open.spotify.com/track/…">
+        <button class="btn btn-outline btn-sm" id="spotifyBtn">Look up</button>
+      </div>
+      <div class="results" id="spotifyResult"></div>
+      <p class="hint">Spotify links only show the title/artist here — playback needs a YouTube match since Spotify doesn't allow us to stream it directly.</p>
+
+      <div class="divider"><span>or upload your own track</span></div>
+      <label class="upload-drop" id="uploadDrop">
+        <input type="file" id="fileInput" accept="audio/*" style="display:none;">
+        <span id="uploadLabel">Click to choose an audio file <em>(mp3, m4a, wav — up to 20MB)</em></span>
+      </label>
+      <div class="results" id="uploadResult"></div>
+    </section>
+
+    <!-- QUEUE TAB -->
+    <section class="tab-panel" id="tab-queue">
+      <div class="queue-list" id="queueList">
+        <p class="empty-note">Queue's empty — add something from Find a song.</p>
+      </div>
+    </section>
+
+    <!-- CHAT TAB -->
+    <section class="tab-panel" id="tab-chat">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="chat-input-row">
+        <input id="chatInput" type="text" maxlength="500" placeholder="Say something…">
+        <button class="btn btn-amber btn-sm" id="chatSendBtn">Send</button>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
